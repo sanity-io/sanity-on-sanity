@@ -1,0 +1,5 @@
+# pnpm 11 reads build-approval (and other) settings from here, not package.json.
+# `sanity` pulls in esbuild, whose install build script pnpm blocks by default;
+# approving it here keeps `pnpm install` clean for anyone cloning the repo.
+allowBuilds:
+  esbuild: true

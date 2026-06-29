@@ -1,48 +1,193 @@
-# Sanity on Sanity
+# Episode 1 — Sanity Functions × Slack
 
-A behind-the-scenes series where the Sanity team shares **real code** from the
-internal apps we run our own company on — small, self-contained pieces you can
-read, learn from, and adapt to your own Sanity projects.
+> Part of [**Sanity on Sanity**](https://github.com/sanity-io/sanity-on-sanity) —
+> real code from the apps the Sanity team runs internally. The series index
+> lives on the [`main`](https://github.com/sanity-io/sanity-on-sanity) branch.
 
-Everything here is lifted from **Home** and **Coach**, the two apps our team
-uses every day:
+This episode shares two [Sanity Functions](https://www.sanity.io/docs/compute-and-ai/functions)
+from **Home**, our internal employee hub. They both connect Sanity content to
+Slack, and together they show the **two main ways a function can be triggered**:
 
-- **Home** — our internal employee hub: news, people, teams, policies, and the
-  glue that connects them to the tools we already live in (Slack, calendars,
-  and more).
-- **Coach** — our onboarding and people-development app: plans, templates, and
-  reviews built on the same content.
+| Function | Trigger | What it does |
+|----------|---------|--------------|
+| **`linkPersonSlackTag`** | **Document event** — runs when a document changes | When a `person` is created or updated, finds their Slack identity by email and auto-links it (plus any Slack groups they belong to) onto the person. |
+| **`syncSlackEmoji`** | **Scheduled (cron)** — runs on a timer | Every few hours, mirrors your workspace's custom Slack emoji into a single `slackEmojiCatalog` document so a frontend can render a Slack-accurate emoji picker. |
 
-Both are built on the [Sanity App SDK](https://www.sanity.io/docs/app-sdk),
-Sanity Studio, and [Sanity Functions](https://www.sanity.io/docs/compute-and-ai/functions).
+If you've only ever seen document-triggered functions, the scheduled one is a
+good thing to study — the wiring and the way it builds its own client are a bit
+different, and the comments in the code explain why.
 
-> [!NOTE]
-> This is shared for learning. The code has been trimmed to the parts that are
-> safe and useful to publish — anything proprietary or secret (internal token
-> brokers, private infrastructure, real project credentials) has been removed
-> or replaced with simple, self-contained stand-ins. See each episode's README
-> for the specifics.
+## What's in this branch
 
-## How this repo is organized
+```
+.
+├── functions/
+│   ├── linkPersonSlackTag/
+│   │   └── index.ts          # document-triggered handler
+│   ├── syncSlackEmoji/
+│   │   └── index.ts          # scheduled (cron) handler
+│   └── lib/
+│       └── slackToken.ts      # resolves the Slack bot token (see note below)
+├── schemas/
+│   ├── slackTag.ts            # a Slack identity (person or group)
+│   ├── slackEmojiCatalog.ts   # the emoji catalog singleton
+│   └── person.ts              # minimal person, trimmed to the linked fields
+├── sanity.blueprint.ts        # wires both functions + their triggers
+├── .env.example               # the env vars you need
+├── package.json
+└── tsconfig.json
+```
 
-**Each episode lives on its own branch.** This `main` branch is just the index
-you're reading now. To explore an episode, check out its branch — the README on
-that branch walks you through what we shared and how to set it up yourself.
+> [!IMPORTANT]
+> **What we changed before publishing.** This is real code, lightly trimmed so
+> it's safe and self-contained:
+> - `functions/lib/slackToken.ts` is **simplified**. Internally, bot tokens are
+>   resolved through a small token-broker service (rotation, refresh-on-use,
+>   per-user OAuth). That's specific to our infrastructure and not the
+>   interesting part, so here `getBotToken()` just reads `SLACK_BOT_TOKEN` from
+>   the environment. Same contract, none of the plumbing.
+> - Real project IDs are replaced with the `SANITY_PROJECT_ID` env var.
+> - The `slackTag` "guidelines" field uses a plain Portable Text array instead
+>   of our shared custom type, to keep the schema self-contained.
+> - The blueprint is reduced to a single dataset (ours deploys to several
+>   stacks from one file).
+
+## How each function works
+
+### `linkPersonSlackTag` (document-triggered)
+
+When a `person` document is created or updated with an email:
+
+1. Find the **person** `slackTag` whose email matches (case-insensitive, trimmed
+   — Slack profile data is freeform and casing/whitespace mismatches were
+   silently dropping a handful of people).
+2. Find every **group** `slackTag` whose `members` array contains that person's
+   Slack user ID.
+3. Append any references that aren't already on the person's `slackTags` array,
+   using an idempotent `setIfMissing` + `append` patch.
+
+The trigger filter includes `!(delta::changedOnly(slackTags))` so the function
+doesn't re-fire on its own write. The `projection` in the blueprint hands the
+handler exactly the three fields it reads.
+
+### `syncSlackEmoji` (scheduled / cron)
+
+On a schedule (every 6 hours in the example blueprint):
+
+1. Call Slack's [`emoji.list`](https://api.slack.com/methods/emoji.list)
+   (requires the `emoji:read` bot scope).
+2. Normalise the response — resolve Slack's `alias:targetName` chains down to a
+   real image URL, drop anything unresolvable, and sort by name for small,
+   stable diffs.
+3. `createOrReplace` the `slackEmojiCatalog` singleton wholesale. No delete
+   logic needed — emoji removed in Slack just disappear on the next sync.
+
+Because scheduled functions can't be bound to a dataset the way document
+functions can, the handler reads `SANITY_PROJECT_ID` + `SANITY_DATASET` from
+env and builds its own client. The code comments explain why there's no silent
+fallback to the project's default dataset.
+
+## The content model
+
+Three document types, all in the same dataset:
+
+- **`slackTag`** — one per Slack identity. `tagType: 'person'` maps to a Slack
+  user (matched by email); `tagType: 'group'` maps to a Slack user group and
+  carries a `members` array of Slack user IDs. In our app these are kept fresh
+  by a separate sync function (a plain `users.list` / `usergroups.list` mirror —
+  not included in this episode).
+- **`slackEmojiCatalog`** — the read-only singleton `syncSlackEmoji` maintains.
+- **`person`** — trimmed here to just `email` (the join key) and `slackTags`
+  (the references `linkPersonSlackTag` maintains). Add your own fields around
+  these.
+
+## Set it up yourself
+
+### Prerequisites
+
+- A [Sanity project](https://www.sanity.io/manage) (note its **project ID**).
+- [Node.js](https://nodejs.org) 20.19+ and [pnpm](https://pnpm.io).
+- A [Slack app](https://api.slack.com/apps) installed in your workspace.
+
+### 1. Create a Slack app and get a bot token
+
+In <https://api.slack.com/apps> → **Create New App** → **From scratch**.
+
+Under **OAuth & Permissions**, add the **bot token scopes** these examples use:
+
+- `emoji:read` — required by `syncSlackEmoji`.
+- `users:read`, `users:read.email`, `usergroups:read` — needed if you also build
+  the `slackTag` sync that feeds `linkPersonSlackTag`.
+
+**Install to Workspace**, then copy the **Bot User OAuth Token** (`xoxb-…`).
+
+### 2. Get the code
 
 ```bash
 git clone https://github.com/sanity-io/sanity-on-sanity.git
 cd sanity-on-sanity
-git checkout episode-1   # then read that branch's README
+git checkout episode-1
+pnpm install
 ```
 
-## Episodes
+### 3. Configure environment
 
-| # | Episode | Branch | What's inside |
-|---|---------|--------|---------------|
-| 1 | **Sanity Functions × Slack** | [`episode-1`](https://github.com/sanity-io/sanity-on-sanity/tree/episode-1) | Two real Sanity Functions that connect content to Slack — one **document-triggered**, one **scheduled (cron)**. Auto-link people to their Slack identity, and mirror your workspace's custom emoji into Sanity. |
+```bash
+cp .env.example .env
+```
 
-_More episodes coming as we share more of what we've built._
+Fill in `SANITY_PROJECT_ID`, `SANITY_DATASET`, and `SLACK_BOT_TOKEN`. Never
+commit `.env` — it's gitignored.
 
-## License
+### 4. Add the schemas to your Studio
 
-[MIT](./LICENSE) — use it, learn from it, build on it.
+Copy the files in `schemas/` into your Studio project and register them in your
+schema config, e.g.:
+
+```ts
+import person from './schemas/person'
+import slackTag from './schemas/slackTag'
+import slackEmojiCatalog from './schemas/slackEmojiCatalog'
+
+export const schemaTypes = [person, slackTag, slackEmojiCatalog]
+```
+
+If you already have a `person` type, just add the `email` and `slackTags`
+fields shown in `schemas/person.ts` rather than replacing it.
+
+### 5. Deploy the functions
+
+The functions are wired up in `sanity.blueprint.ts`. Preview, then deploy:
+
+```bash
+pnpm blueprint:plan     # dry-run: shows what will be created/changed
+pnpm blueprint:deploy   # creates the functions + robot token
+```
+
+> Scheduled (cron) functions require an **org-scoped** blueprint stack. If the
+> deploy tells you the stack is project-scoped, run `pnpm exec sanity blueprints
+> promote` once — it's a one-way, non-breaking conversion.
+
+### 6. Try it
+
+- **`linkPersonSlackTag`** — make sure you have some `slackTag` documents, then
+  create or edit a `person` with a matching email. Within moments their
+  `slackTags` array fills in. Check the logs with
+  `pnpm exec sanity functions logs linkPersonSlackTag`.
+- **`syncSlackEmoji`** — wait for the schedule, or run it locally against the
+  emulator with `pnpm exec sanity functions dev`. The `slackEmojiCatalog`
+  singleton appears/updates with one entry per custom emoji.
+
+## A note on secrets
+
+`SLACK_BOT_TOKEN` is a secret — anyone holding it can act as your Slack app.
+Don't commit it, and never `console.log` a resolved token (see the safety notes
+in `functions/lib/slackToken.ts`). If one ever leaks into function logs, rotate
+it: Slack app → **OAuth & Permissions** → **Reinstall to Workspace**, then
+redeploy.
+
+## Learn more
+
+- [Sanity Functions docs](https://www.sanity.io/docs/compute-and-ai/functions)
+- [Blueprints docs](https://www.sanity.io/docs/compute-and-ai/blueprints-cli)
+- [Slack Web API](https://api.slack.com/web)

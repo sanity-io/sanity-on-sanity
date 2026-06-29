@@ -1,0 +1,28 @@
+{
+  "name": "sanity-on-sanity-episode-1",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sanity on Sanity — Episode 1: Sanity Functions × Slack",
+  "type": "module",
+  "packageManager": "pnpm@11.2.2",
+  "engines": {
+    "node": "^20.19.1 || ^22.13.0 || >=24"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "blueprint:plan": "sanity blueprints plan",
+    "blueprint:deploy": "sanity blueprints deploy",
+    "function:dev": "sanity functions dev"
+  },
+  "dependencies": {
+    "@sanity/client": "^7.22.0",
+    "@sanity/functions": "^1.3.1",
+    "react-icons": "^5.6.0",
+    "sanity": "^5.28.0"
+  },
+  "devDependencies": {
+    "@sanity/blueprints": "^0.18.0",
+    "@types/node": "^22.13.0",
+    "typescript": "^5.7.0"
+  }
+}
