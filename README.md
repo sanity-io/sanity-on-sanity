@@ -1,12 +1,19 @@
-# Episode 1 — Sanity Functions × Slack
+# Sanity on Sanity: How we built a living intranet
 
-> Part of [**Sanity on Sanity**](https://github.com/sanity-io/sanity-on-sanity) —
-> real code from the apps the Sanity team runs internally. The series index
-> lives on the [`main`](https://github.com/sanity-io/sanity-on-sanity) branch.
+> **Episode 1** of [Sanity on Sanity](https://github.com/sanity-io/sanity-on-sanity),
+> by Sanity's **Systems team**. This branch is the code companion to the episode;
+> the series index lives on the [`main`](https://github.com/sanity-io/sanity-on-sanity)
+> branch.
 
-This episode shares two [Sanity Functions](https://www.sanity.io/docs/compute-and-ai/functions)
-from **Home**, our internal employee hub. They both connect Sanity content to
-Slack, and together they show the **two main ways a function can be triggered**:
+In this episode we walk through **Home**, the living intranet the whole company
+runs on: news, people, teams, policies, and the glue that connects them to the
+tools we already live in — Slack, calendars, and more. We also dip into a few
+features from **Coach**, our onboarding and people-development app.
+
+This branch shares one slice of that build in full: the two
+[Sanity Functions](https://www.sanity.io/docs/compute-and-ai/functions) that keep
+Home in sync with Slack. They're also a tidy tour of the **two main ways a
+function can be triggered**:
 
 | Function | Trigger | What it does |
 |----------|---------|--------------|

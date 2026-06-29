@@ -2,7 +2,7 @@
   "name": "sanity-on-sanity-episode-1",
   "version": "1.0.0",
   "private": true,
-  "description": "Sanity on Sanity — Episode 1: Sanity Functions × Slack",
+  "description": "Sanity on Sanity, Episode 1: How we built a living intranet — code companion (Sanity Functions × Slack)",
   "type": "module",
   "packageManager": "pnpm@11.2.2",
   "engines": {
