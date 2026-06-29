@@ -63,6 +63,26 @@ different, and the comments in the code explain why.
 
 ### `linkPersonSlackTag` (document-triggered)
 
+```mermaid
+flowchart TD
+    A([person created or updated]):::trigger --> B{email defined?}
+    B -- no --> Z([skip]):::stop
+    B -- yes --> C["Query Sanity: person-type slackTag<br/>matching email — lowercased + trimmed"]
+    C --> D{match found?}
+    D -- no --> Z
+    D -- yes --> E["Query Sanity: group-type slackTags<br/>whose members include the Slack ID"]
+    E --> F["Diff against the person's<br/>existing slackTags"]
+    F --> G{any new references?}
+    G -- no --> Z
+    G -- yes --> H["Patch person: append the<br/>missing slackTag references"]:::write
+    H --> I([person linked to their Slack<br/>identity + group tags]):::done
+
+    classDef trigger fill:#e8f0fe,stroke:#4285f4,color:#111827
+    classDef write fill:#fce8e6,stroke:#ea4335,color:#111827
+    classDef stop fill:#f1f3f4,stroke:#9aa0a6,color:#111827
+    classDef done fill:#e6f4ea,stroke:#34a853,color:#111827
+```
+
 When a `person` document is created or updated with an email:
 
 1. Find the **person** `slackTag` whose email matches (case-insensitive, trimmed
@@ -78,6 +98,25 @@ doesn't re-fire on its own write. The `projection` in the blueprint hands the
 handler exactly the three fields it reads.
 
 ### `syncSlackEmoji` (scheduled / cron)
+
+```mermaid
+flowchart TD
+    A([scheduled run — every 6 hours]):::trigger --> B["Resolve Slack bot token<br/>from SLACK_BOT_TOKEN"]
+    B --> C{token available?}
+    C -- no --> Z([log + stop]):::stop
+    C -- yes --> D["Call Slack Web API:<br/>POST emoji.list"]:::slack
+    D --> E{ok response?}
+    E -- no --> Z
+    E -- yes --> F["Build catalog: resolve alias chains,<br/>drop unresolvable, sort by name"]
+    F --> G["createOrReplace the<br/>slackEmojiCatalog singleton"]:::write
+    G --> H([catalog ready for the<br/>frontend emoji picker]):::done
+
+    classDef trigger fill:#e8f0fe,stroke:#4285f4,color:#111827
+    classDef slack fill:#fef7e0,stroke:#fbbc04,color:#111827
+    classDef write fill:#fce8e6,stroke:#ea4335,color:#111827
+    classDef stop fill:#f1f3f4,stroke:#9aa0a6,color:#111827
+    classDef done fill:#e6f4ea,stroke:#34a853,color:#111827
+```
 
 On a schedule (every 6 hours in the example blueprint):
 
