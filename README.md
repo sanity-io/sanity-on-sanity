@@ -1,10 +1,8 @@
 # Sanity on Sanity
 
-**How the people at Sanity use Sanity to solve real problems.**
+**How the people at Sanity use Sanity to solve real problems**
 
-Sanity on Sanity is our series — on Instagram, TikTok, and live streams — where
-teams from across the company show what they've actually built on top of Sanity
-to run Sanity day to day. Real problems, real content models, real code.
+This series goes inside the applications we build on our own stack, the internal tools that run our company well beyond the marketing site. Each episode, the teams behind them walk through the problems the tools solve, the architecture, and the patterns you can reuse.
 
 This repo is the **code companion** to the series. Whenever an episode has code
 worth sharing, it gets its own branch here so you can read it, learn from it,
@@ -19,13 +17,9 @@ and adapt it to your own Sanity projects.
 
 ## Watch the series
 
-Sanity on Sanity airs on Instagram, TikTok, and as live streams.
-
-<!-- TODO: drop in the real handles/links before promoting the repo -->
-
-- 📸 **Instagram** — _@handle_
-- 🎵 **TikTok** — _@handle_
-- 📺 **Streams** — _link_
+Each episode of Sanity on Sanity airs in Discord with a live Q&A with the application's builders. The episodes also live on our YouTube.
+- 🍿 **Discord** — [Join Server](https://www.sanity.io/community/join)
+- 📺 **YouTube** — [@sanity_io](https://www.youtube.com/@sanity_io)
 
 ## Episodes
 
