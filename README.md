@@ -53,6 +53,12 @@ cd sanity-on-sanity
 git checkout episode-1   # then read that branch's README
 ```
 
+## Checkout the Knowledge-base Starter kit
+A starter kit you can deploy to build your own intranet:
+```bash
+https://github.com/sanity-labs/starters/tree/main/knowledge-base
+```
+
 ## License
 
 [MIT](./LICENSE) — use it, learn from it, build on it.
